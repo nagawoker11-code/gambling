@@ -1,0 +1,991 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>ווינר הספסל האדום</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&family=Suez+One&display=swap">
+<style>
+  /* Layout concept: betting slip on a felt-and-burgundy ground, then a casino panel with a canvas roulette wheel drawn in squashed-ellipse 3D. Chips are the money. */
+  :root {
+    --felt: #0b4030;
+    --felt-deep: #062a1f;
+    --burgundy: #5c0d1a;
+    --burgundy-deep: #2e050d;
+    --ink: #0c0a0a;
+    --gold: #d9b34a;
+    --gold-hi: #f4dc8a;
+    --gold-lo: #8d6a1c;
+    --cream: #f5ead0;
+    --red: #b3122b;
+    --red-hi: #e0243f;
+    --muted: #b9ad90;
+    --win: #86e08f;
+    --surface: #240a10;
+    --surface-2: #33121a;
+    --line: #5a2a30;
+    --fg: #f5ead0;
+    --font-display: 'Suez One', 'Rubik', system-ui, sans-serif;
+    --font-body: 'Rubik', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    background:
+      radial-gradient(120% 55% at 50% 0%, var(--felt) 0%, rgba(11,64,48,0) 70%),
+      radial-gradient(120% 60% at 50% 105%, var(--burgundy) 0%, rgba(92,13,26,0) 70%),
+      var(--felt-deep);
+    background-attachment: fixed;
+    color: var(--fg);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.5;
+    direction: rtl;
+    padding-block: 20px 48px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .page { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+  button { font-family: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--gold-hi); outline-offset: 2px; }
+
+  /* Header */
+  .top { display: flex; flex-direction: column; gap: 14px; }
+  .bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; min-width: 0; }
+  .brand h1 { font-family: var(--font-display); font-weight: 400; font-size: 2.1rem; line-height: 1; margin: 0; letter-spacing: 0.01em; }
+  .brand .bench { font-family: var(--font-display); font-size: 1.05rem; color: var(--cream); background: var(--red); padding: 3px 12px 4px; border-radius: 4px; }
+  .balance { font-variant-numeric: tabular-nums; text-align: left; }
+  .balance small { display: block; color: var(--muted); font-size: 0.75rem; letter-spacing: 0.04em; }
+  .balance b { font-size: 1.2rem; }
+  .slats { display: grid; gap: 4px; }
+  .slats i { display: block; height: 5px; background: var(--red-hi); border-radius: 2px; }
+  .slats i:nth-child(2) { opacity: 0.6; }
+  .slats i:nth-child(3) { opacity: 0.3; }
+
+  /* Question */
+  .live { display: inline-flex; align-items: center; gap: 8px; font-size: 0.85rem; color: var(--muted); }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--win); animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+  .question { font-family: var(--font-display); font-weight: 400; font-size: clamp(1.7rem, 7vw, 2.3rem); line-height: 1.2; margin: 6px 0 0; text-wrap: balance; }
+
+  /* Chips */
+  .chip {
+    --size: 58px; --c: #444; --edge: #fff; --ink: #fff;
+    width: var(--size); height: var(--size); border-radius: 50%; position: relative; flex: none;
+    display: grid; place-items: center; border: 0; padding: 0; cursor: pointer;
+    background: repeating-conic-gradient(var(--edge) 0 14deg, var(--c) 14deg 30deg);
+    box-shadow: 0 3px 0 rgba(0,0,0,.5), 0 6px 10px rgba(0,0,0,.4);
+    color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums;
+    transition: transform .12s;
+  }
+  .chip::before { content: ''; position: absolute; inset: calc(var(--size) * 0.13); border-radius: 50%; background: var(--c); border: 2px dashed var(--edge); }
+  .chip span { position: relative; z-index: 1; font-size: 0.95rem; }
+  .chip.v10 { --c: #efe8d8; --edge: #3a5bd9; --ink: #222; }
+  .chip.v50 { --c: #c1121f; --edge: #fff; --ink: #fff; }
+  .chip.v100 { --c: #1b7f4a; --edge: #fff; --ink: #fff; }
+  .chip.v500 { --c: #161616; --edge: #d9b34a; --ink: #f4dc8a; }
+  .chip.sm { --size: 34px; pointer-events: none; box-shadow: 0 2px 0 rgba(0,0,0,.55); outline: 1px solid rgba(0,0,0,.3); }
+  .chip.sm::before { inset: 5px; border-width: 1.5px; }
+  .chip.sm.new { animation: drop .28s ease-out; }
+  @keyframes drop { from { transform: translateY(-30px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  .chip.lg:hover { transform: translateY(-2px); }
+  .chip.lg[aria-pressed="true"] { transform: translateY(-5px); outline: 3px solid var(--gold); outline-offset: 3px; }
+
+  .tray { display: flex; flex-direction: column; gap: 10px; }
+  .tray .hint { margin: 0; color: var(--muted); font-size: 0.92rem; }
+  .tray .chips { display: flex; gap: 14px; flex-wrap: wrap; padding: 4px 4px 10px; }
+
+  /* Odds */
+  .odds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; }
+  .tile {
+    display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+    min-height: 200px; padding: 12px 10px; text-align: right;
+    background: var(--surface); border: 2px solid var(--line); border-radius: 8px; cursor: pointer;
+    transition: border-color .15s, background .15s, transform .1s;
+  }
+  .tile:hover { border-color: var(--gold); }
+  .tile:active { transform: scale(0.98); }
+  .tile .name { font-weight: 700; font-size: 1rem; line-height: 1.25; }
+  .tile .price { font-family: var(--font-display); font-size: 2rem; line-height: 1; font-variant-numeric: tabular-nums; color: var(--gold-hi); }
+  .tile .share { font-size: 0.75rem; color: var(--muted); }
+  .tile[aria-pressed="true"] { background: #6b0f1f; border-color: var(--gold); }
+  .tile[aria-pressed="true"] .share { color: var(--cream); }
+  .stack { position: relative; height: 68px; }
+  .stack .chip.sm { position: absolute; inset-inline-start: 0; bottom: calc(var(--i) * 5px); }
+  .stack .tot { position: absolute; inset-inline-end: 0; bottom: 0; font-weight: 700; font-size: 0.95rem; font-variant-numeric: tabular-nums; color: var(--gold-hi); }
+
+  /* Slip */
+  .slip { background: var(--surface); border: 1px solid var(--gold-lo); border-radius: 8px; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+  .slip h2 { font-family: var(--font-display); font-weight: 400; font-size: 1.3rem; margin: 0; color: var(--gold-hi); }
+  .lines { display: grid; gap: 8px; font-variant-numeric: tabular-nums; }
+  .lines .empty { color: var(--muted); margin: 0; }
+  .line { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; padding: 10px 12px; background: var(--surface-2); border-radius: 6px; }
+  .line .what { font-weight: 700; }
+  .line .calc { color: var(--muted); font-size: 0.88rem; grid-column: 1; }
+  .line .win { grid-column: 2; grid-row: 1 / span 2; text-align: left; color: var(--win); font-weight: 700; font-size: 1.15rem; }
+  .line .mini { grid-column: 1 / -1; justify-self: start; background: none; border: 1px solid var(--gold-lo); border-radius: 999px; padding: 2px 12px; font-size: 0.8rem; color: var(--muted); cursor: pointer; }
+  .line .mini:hover { border-color: var(--gold); color: var(--cream); }
+  .total { display: flex; justify-content: space-between; padding-top: 10px; border-top: 1px dashed var(--line); font-variant-numeric: tabular-nums; }
+  .total b { font-size: 1.2rem; }
+  .btnrow { display: flex; gap: 8px; }
+  .btn {
+    padding: 14px 18px; font-size: 1.1rem; font-weight: 700; letter-spacing: 0.02em;
+    background: linear-gradient(180deg, var(--gold-hi), var(--gold) 55%, var(--gold-lo)); color: #2a1a00;
+    border: 0; border-radius: 8px; cursor: pointer; box-shadow: 0 4px 0 #5e4410;
+    transition: transform .1s, box-shadow .1s, filter .15s;
+  }
+  .btn.grow { flex: 1; }
+  .btn:hover { filter: brightness(1.08); }
+  .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #5e4410; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn.ghost { background: transparent; border: 2px solid var(--gold); color: var(--gold-hi); font-weight: 500; font-size: 1rem; box-shadow: none; }
+  .btn.ghost:active { transform: none; }
+  .msg { min-height: 1.5em; margin: 0; font-weight: 500; }
+  .msg.ok { color: var(--win); }
+  .msg.err { color: #ff9a96; }
+  .placed { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-variant-numeric: tabular-nums; }
+  .placed li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 10px; background: var(--surface-2); border-radius: 6px; font-size: 0.92rem; }
+  .placed .empty { color: var(--muted); background: transparent; padding-inline: 0; }
+
+  /* Casino roulette */
+  .casino {
+    background: radial-gradient(120% 90% at 50% 0%, #0f5a42 0%, var(--felt) 50%, var(--felt-deep) 100%);
+    border: 2px solid var(--gold); border-radius: 14px; padding: 20px 14px 22px;
+    box-shadow: inset 0 0 0 5px var(--felt-deep), inset 0 0 0 6px rgba(217,179,74,.55), 0 12px 30px rgba(0,0,0,.5);
+    display: flex; flex-direction: column; gap: 16px; min-width: 0;
+  }
+  .chead { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+  .tag { background: var(--red); color: var(--cream); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.08em; padding: 2px 12px; border-radius: 999px; box-shadow: 0 0 14px rgba(224,36,63,.75); }
+  .casino h2 {
+    font-family: var(--font-display); font-weight: 400; margin: 0; line-height: 1.1;
+    font-size: clamp(30px, 5.4vw, 56px);
+    color: var(--gold);
+    background: linear-gradient(180deg, var(--gold-hi), var(--gold) 55%, var(--gold-lo));
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 2px 0 rgba(0,0,0,.45));
+  }
+  .casino .sub { margin: 0; color: #cfe3d4; }
+  .dline { align-self: stretch; height: 7px; border-top: 2px solid var(--gold); border-bottom: 1px solid var(--gold-lo); }
+  .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .stat { background: rgba(0,0,0,.35); border: 1px solid var(--gold-lo); border-radius: 8px; padding: 8px 10px; min-width: 0; }
+  .stat small { display: block; color: var(--muted); font-size: 0.72rem; letter-spacing: 0.04em; }
+  .stat b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 1.2rem; color: var(--gold-hi); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+  .dealer {
+    background: #0a0405; border: 2px solid var(--gold-lo); border-radius: 6px; padding: 10px 12px; text-align: center;
+    font-family: var(--font-display); font-size: 1.25rem; line-height: 1.3; color: var(--gold-hi);
+    text-shadow: 0 0 10px rgba(244,220,138,.55); transition: color .2s, border-color .2s, text-shadow .2s; min-height: 3.1rem;
+    display: flex; align-items: center; justify-content: center; text-wrap: balance;
+  }
+  .dealer.closed { color: #ff6b7c; border-color: var(--red); text-shadow: 0 0 12px rgba(224,36,63,.8); }
+  .resrow { display: flex; align-items: center; justify-content: space-between; gap: 10px 14px; flex-wrap: wrap; }
+  .dots { display: flex; gap: 6px; flex-wrap: wrap; min-width: 0; }
+  .rd { width: 30px; height: 30px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 0.8rem; font-weight: 700; color: #fff; border: 1px solid rgba(217,179,74,.5); font-variant-numeric: tabular-nums; }
+  .rd.red { background: var(--red); } .rd.black { background: #16110f; } .rd.green { background: #0f6a43; }
+  .rd.empty { border: 1px dashed rgba(217,179,74,.3); background: transparent; }
+  .rd.latest { border: 2px solid var(--gold-hi); box-shadow: 0 0 10px rgba(244,220,138,.7); }
+  .counts { color: var(--muted); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+  .wheelbox { width: 100%; max-width: 760px; margin: 0 auto; }
+  #cv { width: 100%; height: auto; aspect-ratio: 680 / 480; display: block; cursor: pointer; border-radius: 8px; }
+  .btn-spin {
+    padding: 14px 18px; font-family: var(--font-display); font-size: 1.35rem; letter-spacing: 0.02em;
+    background: linear-gradient(180deg, var(--red-hi), var(--red)); color: var(--cream);
+    border: 2px solid var(--gold); border-radius: 10px; cursor: pointer; box-shadow: 0 4px 0 #5a0714;
+    transition: transform .1s, box-shadow .1s, filter .15s;
+  }
+  .btn-spin:hover { filter: brightness(1.1); }
+  .btn-spin:active { transform: translateY(3px); box-shadow: 0 1px 0 #5a0714; }
+  .btn-spin:disabled { opacity: 0.6; cursor: not-allowed; }
+  .sndrow { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .sound { background: transparent; border: 1px solid var(--gold); border-radius: 999px; padding: 4px 14px; font-size: 0.85rem; color: var(--gold-hi); cursor: pointer; }
+  .sound[aria-pressed="false"] { color: var(--muted); border-color: var(--gold-lo); }
+  .sndrow label { color: var(--muted); font-size: 0.85rem; }
+  .sndrow input[type="range"] { width: min(180px, 42vw); accent-color: var(--gold); }
+  .result { background: rgba(0,0,0,.38); border: 1px solid rgba(217,179,74,.45); border-radius: 8px; padding: 14px; min-height: 96px; display: flex; align-items: center; gap: 14px; }
+  .numdisc { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: #333; border: 3px solid var(--gold); font-family: var(--font-display); font-size: 1.5rem; color: #fff; font-variant-numeric: tabular-nums; }
+  .numdisc.red, .legend .num.red { background: var(--red); }
+  .numdisc.black, .legend .num.black { background: #16110f; }
+  .numdisc.green, .legend .num.green { background: #0f6a43; }
+  .result .col { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .result .label { color: #cfe3d4; font-size: 0.85rem; letter-spacing: 0.04em; }
+  .result .text { font-family: var(--font-display); font-size: 1.5rem; line-height: 1.25; text-wrap: balance; color: var(--cream); overflow-wrap: anywhere; }
+  .legend { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr; gap: 4px; }
+  .legend li { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 6px; background: rgba(0,0,0,.28); border: 1px solid transparent; min-width: 0; }
+  .legend .num { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; color: #fff; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 0.9rem; border: 1px solid rgba(217,179,74,.6); }
+  .legend li.on { border-color: var(--gold); background: rgba(0,0,0,.5); }
+  .legend .t { min-width: 0; overflow-wrap: anywhere; }
+  .fine { color: var(--muted); font-size: 0.8rem; margin: 0; text-align: center; }
+
+  @media (min-width: 520px) { .legend { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 380px) { .tile { padding: 10px 8px; } .tile .price { font-size: 1.7rem; } .dealer { font-size: 1.05rem; } }
+  @media (prefers-reduced-motion: reduce) {
+    .dot { animation: none; }
+    .tile, .btn, .chip, .btn-spin, .dealer { transition: none; }
+    .chip.sm.new { animation: none; }
+  }
+</style>
+
+<div dir="rtl" lang="he" class="page">
+
+  <header class="top">
+    <div class="bar">
+      <div class="brand">
+        <h1>ווינר</h1>
+        <span class="bench">הספסל האדום</span>
+      </div>
+      <div class="balance"><small>יתרה פנויה (כסף לא אמיתי)</small><b id="balance">1,000 ₪</b></div>
+    </div>
+    <div class="slats" aria-hidden="true"><i></i><i></i><i></i></div>
+  </header>
+
+  <section aria-labelledby="q">
+    <span class="live"><span class="dot"></span>פתוח להימורים</span>
+    <h2 class="question" id="q">האם ירון יגיע לראות את המשחק?</h2>
+  </section>
+
+  <section class="tray" aria-label="בחירת ז'יטון">
+    <p class="hint">בחר ז'יטון ולחץ על ההימור. כל לחיצה מוסיפה עוד ז'יטון.</p>
+    <div class="chips" role="group" aria-label="ערכי ז'יטונים">
+      <button type="button" class="chip lg v10" data-v="10" aria-pressed="false" aria-label="ז'יטון 10"><span>10</span></button>
+      <button type="button" class="chip lg v50" data-v="50" aria-pressed="true" aria-label="ז'יטון 50"><span>50</span></button>
+      <button type="button" class="chip lg v100" data-v="100" aria-pressed="false" aria-label="ז'יטון 100"><span>100</span></button>
+      <button type="button" class="chip lg v500" data-v="500" aria-pressed="false" aria-label="ז'יטון 500"><span>500</span></button>
+    </div>
+  </section>
+
+  <section>
+    <div class="odds" role="group" aria-label="אפשרויות הימור">
+      <button class="tile" type="button" data-key="come" aria-pressed="false">
+        <span class="name">יגיע</span>
+        <span class="price">6.5</span>
+        <span class="stack"></span>
+        <span class="share">11% מהמהמרים</span>
+      </button>
+      <button class="tile" type="button" data-key="late" aria-pressed="false">
+        <span class="name">יגיע באיחור</span>
+        <span class="price">8.5</span>
+        <span class="stack"></span>
+        <span class="share">6% מהמהמרים</span>
+      </button>
+      <button class="tile" type="button" data-key="no" aria-pressed="false">
+        <span class="name">לא יגיע</span>
+        <span class="price">1.1</span>
+        <span class="stack"></span>
+        <span class="share">83% מהמהמרים</span>
+      </button>
+    </div>
+  </section>
+
+  <section class="slip" aria-labelledby="slip-h">
+    <h2 id="slip-h">הקופון שלך</h2>
+    <div class="lines" id="lines"></div>
+    <div class="total"><span>סך הכל על השולחן</span><b id="total">0 ₪</b></div>
+    <div class="btnrow">
+      <button class="btn grow" id="place" type="button">שלח הימור</button>
+      <button class="btn ghost" id="clear" type="button">נקה</button>
+    </div>
+    <p class="msg" id="msg" role="status" aria-live="polite"></p>
+    <ul class="placed" id="placed" aria-label="ההימורים ששלחת">
+      <li class="empty">עוד לא שלחת הימור.</li>
+    </ul>
+  </section>
+
+  <section class="casino" aria-labelledby="wheel-h">
+    <header class="chead">
+      <span class="tag">רולטה חיה</span>
+      <h2 id="wheel-h">רולטת התירוצים</h2>
+      <p class="sub">ירון לא יגיע. השאלה היא למה. הכדור יחליט.</p>
+      <div class="dline" aria-hidden="true"></div>
+    </header>
+
+    <div class="stats">
+      <div class="stat"><small>סיבובים בסשן</small><b id="st-spins">0</b></div>
+      <div class="stat"><small>מספר פריטים</small><b id="st-items">20</b></div>
+      <div class="stat"><small>הפריט האחרון</small><b id="st-last">-</b></div>
+    </div>
+
+    <div class="dealer" id="dealer" role="status" aria-live="polite">עושים את ההימורים שלכם</div>
+
+    <div class="resrow">
+      <div class="dots" id="dots" aria-label="תוצאות אחרונות"></div>
+      <div class="counts" id="counts">אדום 0 · שחור 0 · ירוק 0</div>
+    </div>
+
+    <div class="wheelbox">
+      <canvas id="cv" width="680" height="480" tabindex="0" role="button" aria-label="רולטת התירוצים. לחץ Enter או רווח כדי לסובב"></canvas>
+    </div>
+
+    <button class="btn-spin" id="spin" type="button">סובב את הרולטה</button>
+
+    <div class="sndrow">
+      <button class="sound" id="sound" type="button" aria-pressed="true">סאונד פעיל</button>
+      <label for="vol">עוצמה</label>
+      <input id="vol" type="range" min="0" max="100" value="70">
+    </div>
+
+    <div class="result" role="status" aria-live="polite">
+      <span class="numdisc" id="res-num">?</span>
+      <span class="col">
+        <span class="label" id="res-label">התירוץ של ירון</span>
+        <span class="text" id="res-text">עוד לא סובבו. לחץ על הגלגל או על הלחצן האדום.</span>
+      </span>
+    </div>
+    <ol class="legend" id="legend"></ol>
+  </section>
+
+  <p class="fine">הימורים וירטואליים בלבד, בלי כסף אמיתי. כל קשר למציאות מקרי בהחלט.</p>
+</div>
+
+<script>
+(function () {
+  var TAU = Math.PI * 2;
+  var fmt = function (n) { return n.toLocaleString('he-IL', { maximumFractionDigits: 2 }); };
+  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- Sound (Web Audio, generated in code) ---------- */
+  var actx = null, master = null, muted = false, vol = 0.7, noiseBuffer = null;
+  function getCtx() {
+    if (muted) return null;
+    try {
+      if (!actx) {
+        var C = window.AudioContext || window.webkitAudioContext;
+        if (!C) return null;
+        actx = new C();
+        master = actx.createGain();
+        master.gain.value = vol;
+        master.connect(actx.destination);
+      }
+      if (actx.state === 'suspended') actx.resume();
+      return actx;
+    } catch (e) { return null; }
+  }
+  function applyVolume() { if (master) master.gain.value = muted ? 0 : vol; }
+  function getNoise(c) {
+    if (!noiseBuffer) {
+      noiseBuffer = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
+      var d = noiseBuffer.getChannelData(0);
+      for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    return noiseBuffer;
+  }
+  function clack(f, v) {
+    var c = getCtx(); if (!c) return;
+    try {
+      var t = c.currentTime;
+      var o = c.createOscillator(); o.type = 'triangle';
+      o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.6, t + 0.05);
+      var g = c.createGain(); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+      o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.07);
+      var s = c.createBufferSource(); s.buffer = getNoise(c);
+      var hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 2500;
+      var g2 = c.createGain(); g2.gain.setValueAtTime(v * 0.6, t); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.025);
+      s.connect(hp); hp.connect(g2); g2.connect(master); s.start(t); s.stop(t + 0.03);
+    } catch (e) {}
+  }
+  function chipSound() { clack(2600, 0.12); setTimeout(function () { clack(3100, 0.09); }, 45); }
+  function ding() {
+    var c = getCtx(); if (!c) return;
+    try {
+      [880, 1318.5].forEach(function (f, k) {
+        var t = c.currentTime + k * 0.11;
+        var o = c.createOscillator(); o.type = 'sine'; o.frequency.value = f;
+        var g = c.createGain(); g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.18, t + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+        o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.95);
+      });
+    } catch (e) {}
+  }
+  /* Continuous spin sound: a low wheel rumble and a bright ball rattle, both follow the real speeds. */
+  function startSpinSound() {
+    var c = getCtx(); if (!c) return null;
+    try {
+      var src = c.createBufferSource(); src.buffer = getNoise(c); src.loop = true;
+      var bpW = c.createBiquadFilter(); bpW.type = 'bandpass'; bpW.Q.value = 1.6; bpW.frequency.value = 200;
+      var gW = c.createGain(); gW.gain.value = 0.0001;
+      var bpB = c.createBiquadFilter(); bpB.type = 'bandpass'; bpB.Q.value = 3; bpB.frequency.value = 2000;
+      var gB = c.createGain(); gB.gain.value = 0.0001;
+      src.connect(bpW); bpW.connect(gW); gW.connect(master);
+      src.connect(bpB); bpB.connect(gB); gB.connect(master);
+      src.start();
+      return {
+        set: function (w, b) {
+          var t = c.currentTime;
+          gW.gain.setTargetAtTime(0.22 * Math.pow(Math.max(0, w), 0.7), t, 0.05);
+          bpW.frequency.setTargetAtTime(180 + 900 * w, t, 0.05);
+          gB.gain.setTargetAtTime(0.11 * b, t, 0.05);
+          bpB.frequency.setTargetAtTime(1800 + 2600 * b, t, 0.05);
+        },
+        stop: function () {
+          try {
+            var t = c.currentTime;
+            gW.gain.setTargetAtTime(0, t, 0.08); gB.gain.setTargetAtTime(0, t, 0.08);
+            src.stop(t + 0.5);
+          } catch (e) {}
+        }
+      };
+    } catch (e) { return null; }
+  }
+
+  var soundBtn = document.getElementById('sound');
+  soundBtn.addEventListener('click', function () {
+    muted = !muted;
+    soundBtn.setAttribute('aria-pressed', muted ? 'false' : 'true');
+    soundBtn.textContent = muted ? 'סאונד כבוי' : 'סאונד פעיל';
+    applyVolume();
+    if (!muted) chipSound();
+  });
+  document.getElementById('vol').addEventListener('input', function (e) {
+    vol = parseInt(e.target.value, 10) / 100;
+    applyVolume();
+  });
+
+  /* ---------- Dealer sign ---------- */
+  var dealer = document.getElementById('dealer');
+  function say(text, closed) { dealer.textContent = text; dealer.classList.toggle('closed', !!closed); }
+  var spinState = null;
+
+  /* ---------- Betting with chips ---------- */
+  var NAMES = { come: 'יגיע', late: 'יגיע באיחור', no: 'לא יגיע' };
+  var ODDS = { come: 6.5, late: 8.5, no: 1.1 };
+  var KEYS = ['come', 'late', 'no'];
+  var stakes = { come: [], late: [], no: [] };
+  var denom = 50, balance = 1000;
+  var tiles = Array.prototype.slice.call(document.querySelectorAll('.tile'));
+  var trayChips = Array.prototype.slice.call(document.querySelectorAll('.chip.lg'));
+  var msg = document.getElementById('msg');
+  var linesEl = document.getElementById('lines');
+  var placedEl = document.getElementById('placed');
+  var sum = function (a) { return a.reduce(function (x, y) { return x + y; }, 0); };
+  var pending = function () { return KEYS.reduce(function (s, k) { return s + sum(stakes[k]); }, 0); };
+  function setMsg(text, cls) { msg.className = 'msg' + (cls ? ' ' + cls : ''); msg.textContent = text; }
+  function dealerIdle() {
+    if (spinState) return;
+    say(pending() > 0 ? "ההימורים פתוחים. הניחו ז'יטונים!" : 'עושים את ההימורים שלכם', false);
+  }
+
+  function miniChip(v, i, isNew) {
+    var c = document.createElement('span');
+    c.className = 'chip sm v' + v + (isNew ? ' new' : '');
+    c.style.setProperty('--i', i);
+    return c;
+  }
+
+  function render(newKey) {
+    tiles.forEach(function (tile) {
+      var k = tile.getAttribute('data-key');
+      var st = tile.querySelector('.stack');
+      st.textContent = '';
+      var arr = stakes[k];
+      var vis = arr.slice(-6);
+      vis.forEach(function (v, idx) { st.appendChild(miniChip(v, idx, newKey === k && idx === vis.length - 1)); });
+      if (arr.length) {
+        var tot = document.createElement('span'); tot.className = 'tot'; tot.textContent = fmt(sum(arr)) + ' ₪';
+        st.appendChild(tot);
+      }
+      tile.setAttribute('aria-pressed', arr.length ? 'true' : 'false');
+    });
+
+    linesEl.textContent = '';
+    var any = false;
+    KEYS.forEach(function (k) {
+      if (!stakes[k].length) return;
+      any = true;
+      var s = sum(stakes[k]);
+      var d = document.createElement('div'); d.className = 'line';
+      var w = document.createElement('span'); w.className = 'what'; w.textContent = NAMES[k];
+      var calc = document.createElement('span'); calc.className = 'calc'; calc.textContent = fmt(s) + ' ₪ × ' + ODDS[k] + " (" + stakes[k].length + " ז'יטונים)";
+      var win = document.createElement('span'); win.className = 'win'; win.textContent = fmt(s * ODDS[k]) + ' ₪';
+      var u = document.createElement('button'); u.type = 'button'; u.className = 'mini'; u.setAttribute('data-undo', k); u.textContent = "הסר ז'יטון";
+      d.appendChild(w); d.appendChild(win); d.appendChild(calc); d.appendChild(u);
+      linesEl.appendChild(d);
+    });
+    if (!any) {
+      var p = document.createElement('p'); p.className = 'empty'; p.textContent = "הקופון ריק. בחר ז'יטון ולחץ על אחד ההימורים.";
+      linesEl.appendChild(p);
+    }
+    var pend = pending();
+    document.getElementById('total').textContent = fmt(pend) + ' ₪';
+    document.getElementById('balance').textContent = fmt(balance - pend) + ' ₪';
+    document.getElementById('place').disabled = pend === 0;
+    document.getElementById('clear').disabled = pend === 0;
+  }
+
+  trayChips.forEach(function (c) {
+    c.addEventListener('click', function () {
+      denom = parseInt(c.getAttribute('data-v'), 10);
+      trayChips.forEach(function (x) { x.setAttribute('aria-pressed', x === c ? 'true' : 'false'); });
+      chipSound();
+    });
+  });
+
+  tiles.forEach(function (tile) {
+    tile.addEventListener('click', function () {
+      var k = tile.getAttribute('data-key');
+      if (balance - pending() < denom) { setMsg("אין מספיק יתרה לז'יטון של " + denom + " ₪. בחר ז'יטון קטן יותר.", 'err'); return; }
+      stakes[k].push(denom);
+      setMsg('');
+      chipSound();
+      render(k);
+      dealerIdle();
+    });
+  });
+
+  linesEl.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-undo]') : null;
+    if (!b) return;
+    stakes[b.getAttribute('data-undo')].pop();
+    setMsg('');
+    render();
+    dealerIdle();
+  });
+
+  document.getElementById('clear').addEventListener('click', function () {
+    KEYS.forEach(function (k) { stakes[k] = []; });
+    setMsg('');
+    render();
+    dealerIdle();
+  });
+
+  document.getElementById('place').addEventListener('click', function () {
+    var pend = pending();
+    if (!pend) { setMsg("הוסף ז'יטונים לפני ששולחים.", 'err'); return; }
+    var empty = placedEl.querySelector('.empty');
+    if (empty) placedEl.removeChild(empty);
+    KEYS.forEach(function (k) {
+      if (!stakes[k].length) return;
+      var s = sum(stakes[k]);
+      var li = document.createElement('li');
+      var a = document.createElement('span'); a.textContent = NAMES[k] + ' (' + ODDS[k] + ')';
+      var b = document.createElement('span'); b.textContent = fmt(s) + ' ₪ ← ' + fmt(s * ODDS[k]) + ' ₪';
+      li.appendChild(a); li.appendChild(b);
+      placedEl.insertBefore(li, placedEl.firstChild);
+    });
+    balance -= pend;
+    KEYS.forEach(function (k) { stakes[k] = []; });
+    setMsg('ההימור נקלט. עכשיו מחכים לירון.', 'ok');
+    ding();
+    render();
+    dealerIdle();
+  });
+
+  render();
+
+  /* ---------- Roulette items (title for the wheel, full text for the result) ---------- */
+  var items = [
+    ['שלשול', 'יש לי שלשול'],
+    ['מלא עבודה', 'יש לי מלא עבודה'],
+    ['מפתחות אכולים', 'הכלב אכל לי את המפתחות של האוטו'],
+    ['פקק בסלון', 'נתקעתי בפקק. בסלון'],
+    ['יום לא נכון', 'חשבתי שהמשחק מחר'],
+    ['גב תפוס', 'הגב שלי תפוס מאז שנולדתי'],
+    ['שליח מאחר', 'מחכה לשליח כבר שלוש שעות'],
+    ['סוללה 1%', 'הטלפון על 1 אחוז והמטען אצל החבר'],
+    ['אימון מנוחה', 'יש לי אימון מנוחה'],
+    ['רגל נרדמה', 'הרגל נרדמה לי ולא מתעוררת'],
+    ['דיאטה', 'אני בדיאטה ובמגרש יש נשנושים'],
+    ['להחליף נורה', 'אשתי אמרה שקודם מחליפים נורה'],
+    ['כביסה', 'באמצע כביסה, זה לא יחכה'],
+    ['אלרגיה לדשא', 'יש לי אלרגיה לדשא'],
+    ['סדרה חדשה', 'התחלתי סדרה חדשה ואני באמצע עונה 4'],
+    ['מזגן עובד', 'המזגן בבית סוף סוף עובד ואני לא זז'],
+    ['איפה המגרש', 'שכחתי איפה המגרש. כבר שנתיים'],
+    ['נעל נעלמה', 'הנעל הימנית נעלמה'],
+    ['עייפות', 'אני עייף מלחשוב על המשחק'],
+    ['תחזית עננים', 'ראיתי תחזית. יש 12 אחוז סיכוי לעננים']
+  ];
+  var N = items.length, S = TAU / N;
+  var segColor = function (k) { return k === 0 ? '#0f6a43' : (k % 2 === 1 ? '#b3122b' : '#16110f'); };
+  var segName = function (k) { return k === 0 ? 'ירוק' : (k % 2 === 1 ? 'אדום' : 'שחור'); };
+  var segClass = function (k) { return k === 0 ? 'green' : (k % 2 === 1 ? 'red' : 'black'); };
+
+  /* ---------- Wheel canvas (680x480, squashed-ellipse 3D) ---------- */
+  var W = 680, H = 480, CX = 340, CY = 236, SQ = 0.6;
+  var cv = document.getElementById('cv');
+  var ctx = cv.getContext('2d');
+  var dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+
+  function mixHex(a, b, t) {
+    var pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
+    var r = Math.round(((pa >> 16) & 255) * (1 - t) + ((pb >> 16) & 255) * t);
+    var g = Math.round(((pa >> 8) & 255) * (1 - t) + ((pb >> 8) & 255) * t);
+    var bl = Math.round((pa & 255) * (1 - t) + (pb & 255) * t);
+    return 'rgb(' + r + ',' + g + ',' + bl + ')';
+  }
+  function ringPath(c, r, a0, a1, ccw) { c.arc(0, 0, r, a0, a1, !!ccw); }
+
+  var staticLayer = null;
+  function buildStatic() {
+    var sc = document.createElement('canvas');
+    sc.width = Math.round(W * dpr); sc.height = Math.round(H * dpr);
+    var s = sc.getContext('2d');
+    s.scale(dpr, dpr);
+    var k, g;
+
+    // soft base shadow
+    s.save(); s.translate(CX, CY + 46); s.scale(1, SQ);
+    g = s.createRadialGradient(0, 0, 230, 0, 0, 330);
+    g.addColorStop(0, 'rgba(0,0,0,.6)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    s.fillStyle = g; s.beginPath(); s.arc(0, 0, 330, 0, TAU); s.fill(); s.restore();
+
+    // brown wooden wall, darker toward the bottom
+    var WALL = 38;
+    for (k = WALL; k >= 0; k--) {
+      s.fillStyle = mixHex('#5a2a14', '#160906', k / WALL);
+      s.beginPath(); s.ellipse(CX, CY + k, 308, 308 * SQ, 0, 0, TAU); s.fill();
+    }
+
+    // thick gold lip built from layers
+    for (k = 10; k >= 0; k--) {
+      s.save(); s.translate(CX, CY + k); s.scale(1, SQ);
+      s.beginPath(); s.arc(0, 0, 303, 0, TAU);
+      s.lineWidth = 8; s.strokeStyle = mixHex('#6e4f12', '#f4dc8a', (10 - k) / 10);
+      s.stroke(); s.restore();
+    }
+
+    // wooden top surface
+    s.save(); s.translate(CX, CY); s.scale(1, SQ);
+    g = s.createRadialGradient(0, 0, 0, 0, 0, 298);
+    g.addColorStop(0, '#80401f'); g.addColorStop(1, '#2b1209');
+    s.fillStyle = g; s.beginPath(); s.arc(0, 0, 298, 0, TAU); s.fill();
+    // thin gold ring at 297
+    s.beginPath(); s.arc(0, 0, 297, 0, TAU); s.lineWidth = 2.5; s.strokeStyle = '#d9b34a'; s.stroke();
+
+    // ball track 252-286
+    g = s.createRadialGradient(0, 0, 252, 0, 0, 286);
+    g.addColorStop(0, '#120805'); g.addColorStop(0.5, '#2e170c'); g.addColorStop(1, '#0c0503');
+    s.beginPath(); s.arc(0, 0, 286, 0, TAU); s.arc(0, 0, 252, 0, TAU, true);
+    s.fillStyle = g; s.fill('evenodd');
+    s.beginPath(); s.arc(0, 0, 269, 0, TAU); s.lineWidth = 10; s.strokeStyle = 'rgba(255,255,255,.05)'; s.stroke();
+    s.lineWidth = 2.2; s.strokeStyle = '#8d6a1c';
+    s.beginPath(); s.arc(0, 0, 286, 0, TAU); s.stroke();
+    s.strokeStyle = '#d9b34a';
+    s.beginPath(); s.arc(0, 0, 252, 0, TAU); s.stroke();
+
+    // dark cone base inside the wheel hole
+    g = s.createRadialGradient(0, 0, 0, 0, 0, 104);
+    g.addColorStop(0, '#3a1a0c'); g.addColorStop(1, '#120805');
+    s.fillStyle = g; s.beginPath(); s.arc(0, 0, 104, 0, TAU); s.fill();
+
+    // 8 gold deflectors on the track
+    for (k = 0; k < 8; k++) {
+      s.save(); s.rotate(Math.PI / 8 + k * Math.PI / 4);
+      var dg = s.createLinearGradient(257, 0, 281, 0);
+      dg.addColorStop(0, '#f4dc8a'); dg.addColorStop(1, '#8d6a1c');
+      s.beginPath(); s.moveTo(257, 0); s.lineTo(269, -6); s.lineTo(281, 0); s.lineTo(269, 6); s.closePath();
+      s.fillStyle = dg; s.fill(); s.lineWidth = 1; s.strokeStyle = '#2b1209'; s.stroke();
+      s.restore();
+    }
+    s.restore();
+    staticLayer = sc;
+  }
+  buildStatic();
+
+  /* Label sizes: shrink when the title is wider than 94px */
+  var labelSize = [];
+  function computeLabels() {
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+    for (var i = 0; i < N; i++) {
+      ctx.font = '700 14px Rubik, sans-serif';
+      var w = ctx.measureText(items[i][0]).width;
+      labelSize[i] = w > 94 ? Math.max(7, 14 * 94 / w) : 14;
+    }
+    ctx.restore();
+  }
+  computeLabels();
+  if (document.fonts && document.fonts.load) {
+    Promise.all([document.fonts.load('700 14px Rubik'), document.fonts.load('16px "Suez One"')]).then(computeLabels, function () {});
+  }
+
+  /* State */
+  var wheelAngle = 0, ballRel = 0, ballR = 227, ballLift = 3, ballAbs = null;
+  var showBadge = false, winner = -1;
+  var stats = { spins: 0, red: 0, black: 0, green: 0 };
+  var results = [];
+
+  function drawBulbs(now) {
+    var rate = spinState ? 10 : 2.4;
+    var phase = reduced ? 0 : Math.floor(now / 1000 * rate) % 2;
+    for (var i = 0; i < 44; i++) {
+      var a = i * TAU / 44;
+      var x = CX + 292 * Math.cos(a), y = CY + 292 * SQ * Math.sin(a) - 2;
+      var lit = (i % 2) === phase;
+      ctx.save();
+      if (lit) { ctx.shadowColor = '#ffd36a'; ctx.shadowBlur = 10; ctx.fillStyle = '#fff3b8'; }
+      else { ctx.fillStyle = '#6b5320'; }
+      ctx.beginPath(); ctx.arc(x, y, 3.6, 0, TAU); ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function drawWheel() {
+    var k, g;
+    // wheel side thickness
+    for (k = 10; k >= 1; k--) {
+      ctx.fillStyle = mixHex('#3a1b0d', '#0f0604', k / 10);
+      ctx.beginPath(); ctx.ellipse(CX, CY + k, 247, 247 * SQ, 0, 0, TAU); ctx.fill();
+    }
+    ctx.save();
+    ctx.translate(CX, CY); ctx.scale(1, SQ); ctx.rotate(wheelAngle);
+    for (k = 0; k < N; k++) {
+      var a = k * S;
+      ctx.beginPath(); ctx.arc(0, 0, 246, a - S / 2, a + S / 2); ctx.arc(0, 0, 104, a + S / 2, a - S / 2, true); ctx.closePath();
+      ctx.fillStyle = segColor(k); ctx.fill();
+      // translucent white glint square
+      ctx.beginPath();
+      ctx.moveTo(214 * Math.cos(a - S * 0.3), 214 * Math.sin(a - S * 0.3));
+      ctx.lineTo(240 * Math.cos(a - S * 0.3), 240 * Math.sin(a - S * 0.3));
+      ctx.lineTo(240 * Math.cos(a + S * 0.3), 240 * Math.sin(a + S * 0.3));
+      ctx.lineTo(214 * Math.cos(a + S * 0.3), 214 * Math.sin(a + S * 0.3));
+      ctx.closePath(); ctx.fillStyle = 'rgba(255,255,255,.09)'; ctx.fill();
+    }
+    // gold dividers
+    ctx.strokeStyle = '#d9b34a'; ctx.lineWidth = 1.6;
+    for (k = 0; k < N; k++) {
+      var b = k * S - S / 2;
+      ctx.beginPath(); ctx.moveTo(104 * Math.cos(b), 104 * Math.sin(b)); ctx.lineTo(246 * Math.cos(b), 246 * Math.sin(b)); ctx.stroke();
+    }
+    // rings 246 outer, 208 inner, 104 hole edge
+    ctx.lineWidth = 3; ctx.strokeStyle = '#f4dc8a'; ctx.beginPath(); ctx.arc(0, 0, 246, 0, TAU); ctx.stroke();
+    ctx.lineWidth = 1.6; ctx.strokeStyle = '#d9b34a'; ctx.beginPath(); ctx.arc(0, 0, 208, 0, TAU); ctx.stroke();
+    ctx.lineWidth = 3; ctx.strokeStyle = '#d9b34a'; ctx.beginPath(); ctx.arc(0, 0, 104, 0, TAU); ctx.stroke();
+    // numbers (r=227) and labels (r=156)
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (k = 0; k < N; k++) {
+      var ak = k * S;
+      ctx.save(); ctx.rotate(ak); ctx.translate(227, 0); ctx.rotate(Math.PI / 2);
+      ctx.font = '700 15px Rubik, sans-serif'; ctx.fillStyle = '#f4dc8a'; ctx.direction = 'ltr';
+      ctx.fillText(String(k), 0, 0);
+      ctx.restore();
+      ctx.save(); ctx.rotate(ak); ctx.translate(156, 0);
+      ctx.font = '700 ' + labelSize[k].toFixed(1) + 'px Rubik, sans-serif'; ctx.fillStyle = '#f5ead0'; ctx.direction = 'rtl';
+      ctx.fillText(items[k][0], 0, 0);
+      ctx.restore();
+    }
+    ctx.direction = 'ltr';
+    // hub: gold rings, 4 arms with gold balls, gold center 72
+    ctx.lineWidth = 2; ctx.strokeStyle = '#8d6a1c'; ctx.beginPath(); ctx.arc(0, 0, 96, 0, TAU); ctx.stroke();
+    ctx.lineCap = 'round'; ctx.lineWidth = 9; ctx.strokeStyle = '#b8912f';
+    for (k = 0; k < 4; k++) {
+      var ah = k * Math.PI / 2, ex = 90 * Math.cos(ah), ey = 90 * Math.sin(ah);
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(ex, ey); ctx.stroke();
+      g = ctx.createRadialGradient(ex - 2, ey - 2, 1, ex, ey, 10);
+      g.addColorStop(0, '#fff3b8'); g.addColorStop(1, '#8d6a1c');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(ex, ey, 9, 0, TAU); ctx.fill();
+    }
+    g = ctx.createRadialGradient(-20, -20, 4, 0, 0, 72);
+    g.addColorStop(0, '#f4dc8a'); g.addColorStop(0.6, '#d9b34a'); g.addColorStop(1, '#8d6a1c');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 72, 0, TAU); ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = '#6e4f12'; ctx.beginPath(); ctx.arc(0, 0, 72, 0, TAU); ctx.stroke();
+    ctx.restore();
+
+    // fixed light gloss across the wheel
+    ctx.save(); ctx.translate(CX, CY); ctx.scale(1, SQ);
+    g = ctx.createRadialGradient(-80, -100, 10, -40, -50, 260);
+    g.addColorStop(0, 'rgba(255,255,255,.16)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 246, 0, TAU); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawSpindle() {
+    var g = ctx.createLinearGradient(CX - 4, 0, CX + 4, 0);
+    g.addColorStop(0, '#8d6a1c'); g.addColorStop(0.5, '#f4dc8a'); g.addColorStop(1, '#8d6a1c');
+    ctx.fillStyle = g; ctx.fillRect(CX - 4, CY - 92, 8, 94);
+    var bg = ctx.createRadialGradient(CX - 4, CY - 100, 1, CX, CY - 96, 13);
+    bg.addColorStop(0, '#ffffff'); bg.addColorStop(0.4, '#f4dc8a'); bg.addColorStop(1, '#8d6a1c');
+    ctx.save(); ctx.shadowColor = 'rgba(255,230,150,.8)'; ctx.shadowBlur = 12;
+    ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(CX, CY - 96, 12, 0, TAU); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawBall(ang, r, lift) {
+    var x = CX + r * Math.cos(ang), y = CY + r * SQ * Math.sin(ang) - lift;
+    ctx.fillStyle = 'rgba(0,0,0,.45)';
+    ctx.beginPath(); ctx.ellipse(x + 2, y + lift + 3, 7, 4, 0, 0, TAU); ctx.fill();
+    var g = ctx.createRadialGradient(x - 2.5, y - 2.5, 1, x, y, 8);
+    g.addColorStop(0, '#ffffff'); g.addColorStop(0.6, '#e8e2d2'); g.addColorStop(1, '#8f8a7c');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 7.5, 0, TAU); ctx.fill();
+  }
+
+  function drawBadge() {
+    var x = CX, y = CY + 50;
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3;
+    ctx.fillStyle = segColor(winner); ctx.beginPath(); ctx.arc(x, y, 21, 0, TAU); ctx.fill();
+    ctx.restore();
+    ctx.lineWidth = 3; ctx.strokeStyle = '#d9b34a'; ctx.beginPath(); ctx.arc(x, y, 21, 0, TAU); ctx.stroke();
+    ctx.fillStyle = '#ffffff'; ctx.font = '400 20px "Suez One", Rubik, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'ltr';
+    ctx.fillText(String(winner), x, y + 1);
+  }
+
+  function draw(now) {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    ctx.drawImage(staticLayer, 0, 0, W, H);
+    drawBulbs(now);
+    drawWheel();
+    drawSpindle();
+    drawBall(wheelAngle + ballRel, ballR, ballLift);
+    if (showBadge && winner >= 0) drawBadge();
+  }
+
+  /* ---------- Spin physics ---------- */
+  var RISE = 1.6, DECAY = 6.0, B0 = 15, TAU_B = 3.6, V_DROP = 4.2, LAND = 2.2;
+  var T_DROP = TAU_B * Math.log(B0 / V_DROP);
+  var T_END = RISE + DECAY;
+  var ease = function (x) { return x * x * (3 - 2 * x); };
+  function thetaW(t, th0, wm) {
+    if (t <= RISE) { var x = t / RISE; return th0 + wm * RISE * (x * x * x - x * x * x * x / 2); }
+    var u = Math.min(1, (t - RISE) / DECAY);
+    return th0 + wm * (0.5 * RISE + (DECAY / 3) * (1 - Math.pow(1 - u, 3)));
+  }
+  function omegaW(t, wm) {
+    if (t <= RISE) { var x = t / RISE; return wm * ease(x); }
+    var u = Math.min(1, (t - RISE) / DECAY);
+    return wm * Math.pow(1 - u, 2);
+  }
+
+  var spinBtn = document.getElementById('spin');
+  var resNum = document.getElementById('res-num');
+  var resText = document.getElementById('res-text');
+  var resLabel = document.getElementById('res-label');
+  var dotsEl = document.getElementById('dots');
+  var countsEl = document.getElementById('counts');
+  var legend = document.getElementById('legend');
+
+  items.forEach(function (it, idx) {
+    var li = document.createElement('li');
+    var n = document.createElement('span'); n.className = 'num ' + segClass(idx); n.textContent = String(idx);
+    var tt = document.createElement('span'); tt.className = 't'; tt.textContent = it[1];
+    li.appendChild(n); li.appendChild(tt);
+    legend.appendChild(li);
+  });
+
+  function renderDots() {
+    dotsEl.textContent = '';
+    for (var i = 0; i < 14; i++) {
+      var d = document.createElement('span');
+      if (i < results.length) {
+        d.className = 'rd ' + segClass(results[i]) + (i === 0 ? ' latest' : '');
+        d.textContent = String(results[i]);
+      } else {
+        d.className = 'rd empty';
+      }
+      dotsEl.appendChild(d);
+    }
+    countsEl.textContent = 'אדום ' + stats.red + ' · שחור ' + stats.black + ' · ירוק ' + stats.green;
+  }
+  renderDots();
+
+  function finish(i) {
+    winner = i; showBadge = true;
+    stats.spins++;
+    var cls = segClass(i);
+    stats[cls]++;
+    results.unshift(i); results = results.slice(0, 14);
+    renderDots();
+    document.getElementById('st-spins').textContent = String(stats.spins);
+    document.getElementById('st-last').textContent = items[i][0];
+    Array.prototype.forEach.call(legend.children, function (li, k) { li.classList.toggle('on', k === i); });
+    resNum.className = 'numdisc ' + cls;
+    resNum.textContent = String(i);
+    resLabel.textContent = 'התירוץ של ירון · ' + items[i][0];
+    resText.textContent = items[i][1];
+    say('יצא ' + i + ', ' + segName(i) + ': ' + items[i][0], false);
+    spinBtn.disabled = false;
+    spinBtn.textContent = 'סובב שוב';
+    ding();
+  }
+
+  function frame(now) {
+    if (spinState) {
+      var sp = spinState;
+      var t = Math.min(T_END, (now - sp.start) / 1000 * sp.k);
+      wheelAngle = thetaW(t, sp.th0, sp.wm);
+      var w = omegaW(t, sp.wm);
+      var speedNorm = 0;
+      if (t < T_DROP) {
+        var e = Math.exp(-t / TAU_B);
+        var ang = sp.b0 - B0 * TAU_B * (1 - e);
+        var speed = B0 * e;
+        speedNorm = speed / B0;
+        ballR = 262 + 10 * (speed - V_DROP) / (B0 - V_DROP);
+        ballLift = 5;
+        ballRel = ang - wheelAngle;
+        var di = Math.floor((ang - Math.PI / 8) / (Math.PI / 4));
+        if (sp.lastDef !== null && di !== sp.lastDef) clack(2000 + Math.random() * 600, 0.08 + 0.06 * speedNorm);
+        sp.lastDef = di;
+      } else if (t < T_DROP + LAND) {
+        if (!sp.dropped) { sp.dropped = true; clack(700, 0.22); }
+        var s = (t - T_DROP) / LAND;
+        var p = 1 - Math.pow(1 - s, 3);
+        var rel = sp.relD - sp.delta * p + 0.07 * (1 - s) * Math.sin(s * Math.PI * 5);
+        ballRel = rel;
+        ballR = s < 0.16 ? 262 - 35 * ease(s / 0.16) : 227;
+        ballLift = 3 + 14 * Math.pow(1 - s, 2) * Math.abs(Math.sin(s * Math.PI * 4));
+        var si = Math.floor((rel + S / 2) / S);
+        if (sp.lastSeg !== null && si !== sp.lastSeg) clack(1500 + Math.random() * 700, 0.1 + 0.08 * (1 - s));
+        sp.lastSeg = si;
+      } else {
+        ballRel = sp.relD - sp.delta; ballR = 227; ballLift = 3;
+      }
+      if (sp.sound) sp.sound.set(w / sp.wm, speedNorm);
+      if (t >= T_END) {
+        if (sp.sound) sp.sound.stop();
+        var win = sp.w;
+        spinState = null;
+        finish(win);
+      }
+    }
+    draw(now);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  function startSpin() {
+    if (spinState) return;
+    getCtx();
+    var w = Math.floor(Math.random() * N);
+    showBadge = false; winner = -1;
+    Array.prototype.forEach.call(legend.children, function (li) { li.classList.remove('on'); });
+    var k = reduced ? 3 : 1;
+
+    // wheel total angle so that the winning segment ends at world angle 0 (right side)
+    var endMod = ((-w * S) % TAU + TAU) % TAU;
+    var th0 = wheelAngle;
+    var x = (((endMod - th0 - 21) % TAU) + TAU) % TAU;
+    var total = 21 + x;
+    var wm = total / (0.5 * RISE + DECAY / 3);
+
+    // ball starts opposite to the wheel, drops at T_DROP, then settles into the winning pocket
+    var b0 = Math.random() * TAU;
+    var betaD = b0 - B0 * TAU_B * (1 - V_DROP / B0);
+    var thD = thetaW(T_DROP, th0, wm);
+    var relD = betaD - thD;
+    var delta = ((relD - w * S) % TAU + TAU) % TAU;
+    if (delta < 2.5) delta += TAU;
+
+    spinBtn.disabled = true;
+    spinBtn.textContent = 'הגלגל מסתובב...';
+    resNum.className = 'numdisc'; resNum.textContent = '?';
+    resLabel.textContent = 'הכדור מסתובב';
+    resText.textContent = '...';
+    say('לא עוד הימורים · NO MORE BETS', true);
+    setTimeout(function () { if (spinState) say('הכדור בדרך... הרולטה מסתובבת', false); }, 1200 / k);
+
+    spinState = {
+      start: performance.now(), k: k, w: w, th0: th0, wm: wm,
+      b0: b0, relD: relD, delta: delta,
+      lastDef: null, lastSeg: null, dropped: false,
+      sound: startSpinSound()
+    };
+  }
+
+  spinBtn.addEventListener('click', startSpin);
+  cv.addEventListener('click', startSpin);
+  cv.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') { e.preventDefault(); startSpin(); }
+  });
+})();
+</script>
+
+</body></html>
